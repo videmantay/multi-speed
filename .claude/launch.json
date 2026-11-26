@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "dev", "runtimeExecutable": "bash", "runtimeArgs": ["-lc", ". ~/.nvm/nvm.sh && npx vite --port 5173 --strictPort"], "port": 5173 }
+  ]
+}
