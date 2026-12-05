@@ -32,3 +32,41 @@ export function markBeaten(gymId: number): void {
 export function onBreakpoint(): void {
   // TODO: llamar al SDK de Coolmath cuando lo entreguen.
 }
+
+/** Preferencias del jugador. */
+export interface Settings {
+  /** Pilas en el centro: 1 (por defecto) o 2. */
+  piles: 1 | 2;
+  /** Héroe elegido (null = todavía no eligió). */
+  heroId: string | null;
+  /** Ya vio la historia inicial. */
+  seenStory: boolean;
+}
+
+const SETTINGS_KEY = 'multi-speed:settings';
+
+export function loadSettings(): Settings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return {
+        piles: s.piles === 2 ? 2 : 1,
+        heroId: typeof s.heroId === 'string' ? s.heroId : null,
+        seenStory: !!s.seenStory,
+      };
+    }
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+  return { piles: 1, heroId: null, seenStory: false };
+}
+
+/** Guarda solo lo que cambia, sin pisar lo demás. */
+export function saveSettings(patch: Partial<Settings>): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...loadSettings(), ...patch }));
+  } catch {
+    /* ignorar */
+  }
+}

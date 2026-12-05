@@ -10,7 +10,10 @@ import { canPlay } from './rules';
 
 export const HAND_SIZE = 5;
 export const DRAW_SIZE = 15;
-export const RESERVE_SIZE = 5;
+/** Cartas fuera de las manos/mazos de los jugadores: reservas + pilas del centro. */
+const CENTER_CARDS = 12;
+
+export type PileCount = 1 | 2;
 
 export interface PlayerState {
   hand: Card[];
@@ -18,16 +21,20 @@ export interface PlayerState {
 }
 
 export type GameEvent =
-  | { type: 'cardPlayed'; player: number; card: Card; pile: number }
+  | { type: 'cardPlayed'; player: number; card: Card; pile: number; handIndex: number }
   | { type: 'invalidMove'; player: number; handIndex: number; pile: number }
   | { type: 'handRefilled'; player: number }
   | { type: 'reserveFlipped' }
+  | { type: 'flipRequested'; player: number }
+  | { type: 'flipCancelled' }
   | { type: 'gameOver'; winner: number };
 
 export type Listener = (e: GameEvent) => void;
 
 export interface GameOptions {
   multiple: number;
+  /** Pilas en el centro (1 por defecto). Cada pila tiene su propia reserva. */
+  piles?: PileCount;
   rng?: () => number;
 }
 
@@ -39,6 +46,8 @@ export class Game {
   /** Montones de reserva a los lados. */
   reserves: Card[][];
   winner: number | null = null;
+  /** Quién dijo "¡No tengo!". La reserva se voltea solo cuando todos lo dicen. */
+  flipRequests: boolean[] = [false, false];
   private listeners: Listener[] = [];
   private rng: () => number;
 
@@ -49,8 +58,10 @@ export class Game {
     const take = (n: number) => deck.splice(0, n);
 
     this.players = [0, 1].map(() => ({ hand: take(HAND_SIZE), draw: take(DRAW_SIZE) }));
-    this.reserves = [take(RESERVE_SIZE), take(RESERVE_SIZE)];
-    this.piles = [take(1), take(1)];
+    const n = opts.piles ?? 1;
+    const reserveSize = (CENTER_CARDS - n) / n; // 1 pila → 11; 2 pilas → 5 c/u
+    this.reserves = Array.from({ length: n }, () => take(reserveSize));
+    this.piles = Array.from({ length: n }, () => take(1));
   }
 
   on(fn: Listener): () => void {
@@ -91,19 +102,41 @@ export class Game {
       return false;
     }
     const p = this.players[player];
-    const [card] = p.hand.splice(handIndex, 1);
+    const card = p.hand[handIndex];
     this.piles[pile].push(card);
-    this.emit({ type: 'cardPlayed', player, card, pile });
-
-    if (p.draw.length > 0) {
-      p.hand.push(p.draw.shift()!);
-      this.emit({ type: 'handRefilled', player });
+    // La carta nueva ocupa el mismo lugar, así las demás no se mueven bajo el dedo.
+    const refilled = p.draw.length > 0;
+    if (refilled) p.hand[handIndex] = p.draw.shift()!;
+    else p.hand.splice(handIndex, 1);
+    this.emit({ type: 'cardPlayed', player, card, pile, handIndex });
+    // El centro cambió: los "¡No tengo!" anteriores ya no valen.
+    if (this.flipRequests.some(Boolean)) {
+      this.flipRequests = this.flipRequests.map(() => false);
+      this.emit({ type: 'flipCancelled' });
     }
+    if (refilled) this.emit({ type: 'handRefilled', player });
     if (p.hand.length === 0 && p.draw.length === 0) {
       this.winner = player;
       this.emit({ type: 'gameOver', winner: player });
     }
     return true;
+  }
+
+  /**
+   * El jugador dice "¡No tengo!". Si todos lo dijeron, se voltea la reserva.
+   * Puede decirlo aunque sí tenga jugada: solo espera al otro (como en Speed real).
+   * Devuelve true si con esto se volteó.
+   */
+  requestFlip(player: number): boolean {
+    if (this.winner !== null || this.flipRequests[player]) return false;
+    this.flipRequests[player] = true;
+    this.emit({ type: 'flipRequested', player });
+    if (this.flipRequests.every(Boolean)) {
+      this.flipRequests = this.flipRequests.map(() => false);
+      this.flipReserves();
+      return true;
+    }
+    return false;
   }
 
   /** Nadie puede jugar: hay que voltear la reserva. */
@@ -120,8 +153,9 @@ export class Game {
     if (this.reserves.some((r) => r.length === 0)) {
       const recycled = this.piles.flatMap((p) => p.splice(0, p.length - 1));
       const mixed = shuffle([...this.reserves.flat(), ...recycled], this.rng);
-      const half = Math.ceil(mixed.length / 2);
-      this.reserves = [mixed.slice(0, half), mixed.slice(half)];
+      const n = this.piles.length;
+      const size = Math.ceil(mixed.length / n);
+      this.reserves = Array.from({ length: n }, (_, i) => mixed.slice(i * size, (i + 1) * size));
     }
     for (let i = 0; i < this.piles.length; i++) {
       const c = this.reserves[i].pop();

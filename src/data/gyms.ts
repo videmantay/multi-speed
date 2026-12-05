@@ -1,9 +1,11 @@
 import type { AiProfile } from '../core/ai';
+import { BOSSES, type Boss } from './bosses';
 
 export interface Gym {
   id: number;
   name: string;
   multiple: number;
+  boss: Boss;
   ai: AiProfile;
 }
 
@@ -14,6 +16,7 @@ export const GYMS: Gym[] = ORDER.map((multiple, i) => ({
   id: i + 1,
   name: `Gimnasio ${i + 1}`,
   multiple,
+  boss: BOSSES[i],
   ai: {
     // Cada gimnasio, el rival es más rápido y se equivoca menos.
     minDelay: Math.round(2600 - i * 170),

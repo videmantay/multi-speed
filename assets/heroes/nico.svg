@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- PLACEHOLDER: Retrato de Nico (héroe), de frente, fondo transparente -->
+  <path d="M96 512 q0 -120 160 -130 q160 10 160 130z" fill="#c58cff" stroke="#1b2a3a" stroke-width="8"/>
+  <circle cx="256" cy="240" r="150" fill="#c58cff" stroke="#1b2a3a" stroke-width="8"/>
+  <circle cx="256" cy="240" r="118" fill="#ffe4c4"/>
+  <g fill="#1b2a3a"><path d="M186 220 q20 -26 40 0 M286 220 q20 -26 40 0" stroke="#1b2a3a" stroke-width="10" fill="none" stroke-linecap="round"/></g><path d="M196 284 q60 90 120 0 z" fill="#7a1f2b" stroke="#1b2a3a" stroke-width="8"/>
+  <text x="256" y="70" font-family="Arial Black, Arial" font-size="40" fill="#1b2a3a" text-anchor="middle">Nico</text>
+  <text x="256" y="500" font-family="Arial" font-size="12.8" fill="#000" fill-opacity="0.55" text-anchor="middle">PLACEHOLDER · 512×512 · heroes/nico.svg</text>
+</svg>

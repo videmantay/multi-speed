@@ -39,7 +39,12 @@ export class AiPlayer {
     this.wait = this.nextDelay();
 
     const moves = this.game.legalMoves(this.player);
-    if (moves.length === 0 || this.rng() < this.profile.missRate) return;
+    if (moves.length === 0) {
+      // Como el jugador humano: dice "¡No tengo!" y espera al otro.
+      if (!this.game.flipRequests[this.player]) this.game.requestFlip(this.player);
+      return;
+    }
+    if (this.rng() < this.profile.missRate) return;
     const m = moves[Math.floor(this.rng() * moves.length)];
     this.game.play(this.player, m.handIndex, m.pile);
   }
