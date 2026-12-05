@@ -1,8 +1,27 @@
 {
   "name": "multi-speed",
-  "private": true,
   "version": "0.2.0",
+  "private": true,
+  "description": "educational card game",
+  "keywords": [
+    "ai",
+    "educational-gaming"
+  ],
+  "homepage": "https://github.com/videmantay/multi-speed#readme",
+  "bugs": {
+    "url": "https://github.com/videmantay/multi-speed/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/videmantay/multi-speed.git"
+  },
+  "license": "MIT",
+  "author": "Lee ViDemantay",
   "type": "module",
+  "main": "main.ts",
+  "directories": {
+    "test": "tests"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
